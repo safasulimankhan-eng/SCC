@@ -4368,11 +4368,29 @@ function endFb(){
   void s.offsetWidth;s.style.opacity=1;
   setTimeout(function(){try{fv.style.display='none'}catch(e){}if(u)location.assign(u)},800);
 }
+function showTap(kind){
+  tap.setAttribute('data-kind',kind);
+  tap.textContent=(kind==='sound')?'اضغط لتشغيل الصوت':'اضغط لبدء العرض';
+  tap.hidden=false;
+}
+var primed=false;
+function prime(){
+  if(primed)return;primed=true;
+  try{fv.preload='auto';fv.src=build();fv.load()}catch(e){}
+}
 function play(){
   var p;try{p=fv.play()}catch(e){p=null}
-  if(p&&p.then){p.then(function(){tap.hidden=true},function(){tap.hidden=false})}
+  if(!p||!p.then)return;
+  p.then(function(){tap.hidden=true},function(){
+    try{
+      fv.muted=true;
+      var q=fv.play();
+      if(q&&q.then){q.then(function(){showTap('sound')},function(){fv.muted=false;showTap('play')})}
+      else{showTap('sound')}
+    }catch(e){fv.muted=false;showTap('play')}
+  })
 }
-function startFb(at){
+function startFb(at,ug){
   if(L.fbOn)return;L.fbOn=true;L.mode='fb';
   hideLive();
   try{go.disabled=true;go.blur()}catch(e){}
@@ -4388,18 +4406,28 @@ function startFb(at){
   fv.addEventListener('loadedmetadata',function(){if(seekTo>0.05){try{fv.currentTime=Math.min(seekTo,Math.max(0,(fv.duration||99)-1))}catch(e){}}});
   fv.style.display='block';
   if(innerHeight>innerWidth*1.1){var h=gid('fbhint');if(h)h.hidden=false}
-  fv.src=build();
-  try{fv.load()}catch(e){}
+  prime();
+  if(seekTo>0.05&&fv.readyState>=1){try{fv.currentTime=Math.min(seekTo,Math.max(0,(fv.duration||99)-1))}catch(e){}}
   play();
+  if(ug)full();
   setTimeout(function(){if(!L.fbPlaying&&tap.hidden)endFb()},12000);
 }
-tap.addEventListener('click',function(){tap.hidden=true;play()});
+tap.addEventListener('click',function(){
+  if(tap.getAttribute('data-kind')==='sound'){
+    tap.hidden=true;fv.muted=false;
+    var r;try{r=fv.play()}catch(e){r=null}
+    if(r&&r.then){r.then(function(){},function(){fv.muted=true;showTap('sound')})}
+    return;
+  }
+  tap.hidden=true;play();
+});
 L.fbStart=startFb;
 L.mode=(rec||forceLive)?'live':((forceFb||!glOK())?'fb':'live');
 if(L.mode==='fb')hideLive();
+go.addEventListener('pointerdown',function(){if(L.mode==='fb'||L.slow)prime()});
 go.addEventListener('click',function(){
   if(L.mode==='live'&&typeof L.live==='function'&&!L.slow){L.live();return}
-  full();startFb(0);
+  startFb(0,true);
 });
 W.addEventListener('keydown',function(e){
   if(!L.fbOn&&L.mode!=='fb')return;
