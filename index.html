@@ -88,7 +88,6 @@ footer{background:#fff;border-top:1px solid var(--line);padding:3vw 5vw;display:
     if(done)return;done=true;
     g.disabled=false;g.classList.remove("wait");g.removeAttribute("aria-busy");
     g.textContent=label;
-    try{g.focus({preventScroll:true})}catch(e){}
   }
   window.__goReady=ready;
   setTimeout(ready,15000);
